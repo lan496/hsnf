@@ -2,21 +2,74 @@ name: deploy
 
 on:
   push:
-    tags:
-      - "v[0-9]+.[0-9]+.[0-9]+"
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and publish
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
+  tagpr:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      issues: read
+    outputs:
+      tag: ${{ steps.tagpr.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: tagpr
+        uses: Songmu/tagpr@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Pull requests opened with GITHUB_TOKEN do not trigger workflows, so start the tests on the
+      # release pull request explicitly.
+      - name: Run tests on the release pull request
+        if: steps.tagpr.outputs.tag == '' && steps.tagpr.outputs.pull_request != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_PR_BRANCH: ${{ fromJSON(steps.tagpr.outputs.pull_request).head.ref }}
+        run: gh workflow run testing.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_PR_BRANCH"
+
+  # Tags pushed with GITHUB_TOKEN do not trigger workflows either, so publish in this run.
   deploy-pypi:
+    needs: tagpr
+    if: >-
+      always() &&
+      ((github.event_name == 'push' && needs.tagpr.outputs.tag != '') ||
+      github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
+      contents: write
       id-token: write
+    env:
+      RELEASE_TAG: >-
+        ${{ github.event_name == 'workflow_dispatch' && inputs.tag ||
+        needs.tagpr.outputs.tag }}
 
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ env.RELEASE_TAG }}
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -30,3 +83,10 @@ jobs:
 
       - name: Publish
         uses: pypa/gh-action-pypi-publish@release/v1
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          gh release create "$RELEASE_TAG" dist/*
+          --repo "$GITHUB_REPOSITORY" --title "hsnf $RELEASE_TAG" --generate-notes --verify-tag
