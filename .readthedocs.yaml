@@ -5,6 +5,9 @@ build:
   tools:
     python: "3.12"
   jobs:
+    # Overriding build.jobs.build skips the default environment setup, so install explicitly.
+    install:
+      - pip install ".[docs]"
     build:
       html:
         - zensical build --clean --strict
@@ -12,10 +15,3 @@ build:
       # Copy the built site into the directory Read the Docs publishes.
       - mkdir -p $READTHEDOCS_OUTPUT/html/
       - cp --recursive site/* $READTHEDOCS_OUTPUT/html/
-
-python:
-  install:
-    - method: pip
-      path: .
-      extra_requirements:
-        - docs
