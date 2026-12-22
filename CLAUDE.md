@@ -27,7 +27,7 @@ pre-commit run --all-files
 # Individual tools
 black --line-length 99 hsnf/ tests/
 flake8 hsnf/ tests/
-mypy hsnf/
+ty check
 isort --profile black hsnf/ tests/
 ```
 

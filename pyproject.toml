@@ -34,11 +34,11 @@ dependencies = [
   "wheel",
 ]
 optional-dependencies.dev = [
-  "mypy",
   "pre-commit",
   "pytest",
   "pytest-cov",
   "ruff",
+  "ty",
 ]
 optional-dependencies.docs = [
   "myst-parser",
@@ -63,10 +63,8 @@ exclude = [ "docs" ]
 lint.select = [ "B", "C", "E", "F", "I", "UP", "W" ]
 lint.ignore = [ "E203", "E231", "E501" ]
 
-[tool.mypy]
-exclude = [
-  "docs",
-]
+[tool.ty]
+src.exclude = [ "docs" ]
 
 [tool.pytest]
 ini_options.testpaths = [ "tests" ]
