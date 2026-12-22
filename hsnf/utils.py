@@ -28,7 +28,7 @@ def eratosthenes(n: int) -> dict[int, int]:
         for i in range(1, n // d + 1):
             sieve[d * i] = d
 
-    factors = {}  # type: ignore
+    factors: dict[int, int] = {}
     while n > 1:
         p = sieve[n]
         n //= p
