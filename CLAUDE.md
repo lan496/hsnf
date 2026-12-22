@@ -49,4 +49,4 @@ Public API is re-exported from `hsnf/__init__.py`: `smith_normal_form`, `row_sty
 - Type annotations use `NDArrayInt` (alias for `npt.NDArray[np.int_]`) from `hsnf/utils.py`
 - Version is inferred at build time via `setuptools_scm` (git tags)
 - Python 3.8+ compatibility: uses `from __future__ import annotations` and `typing_extensions.TypeAlias`
-- Default branch is `develop`; CI runs on push to `master`/`develop` and PRs to `master`
+- Default branch is `main`; CI runs on pushes and PRs to `main`
