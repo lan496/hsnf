@@ -18,16 +18,17 @@ from hsnf.utils import (
 
 def solve_integer_linear_system(A: NDArrayInt, b: NDArrayInt):
     r"""
-    For given :math:`\mathbf{A} \in \mathbb{Z}^{m \times n}` and :math:`\mathbf{b} \in \mathbb{Z}^{m}`, solve integer linear system :math:`\mathbf{Ax} = \mathbf{b}` in :math:`\mathbf{x} \in \mathbb{Z}^{n}`.
-    Let the rank of :math:`\mathbf{A}` as :math:`r`.
+    For given $\mathbf{A} \in \mathbb{Z}^{m \times n}$ and $\mathbf{b} \in \mathbb{Z}^{m}$, solve integer linear system $\mathbf{Ax} = \mathbf{b}$ in $\mathbf{x} \in \mathbb{Z}^{n}$.
+    Let the rank of $\mathbf{A}$ as $r$.
     General solutions are written as
 
-    .. math::
+    $$
         \{
             \mathbf{x}_{\mathrm{special}} + \sum_{i=0}^{r-1} a_{i} \cdot \mathrm{basis[i]}
             \mid
             a_{i} \in \mathbb{Z}
         \}.
+    $$
 
     If no solution exists, return None.
 
@@ -41,9 +42,9 @@ def solve_integer_linear_system(A: NDArrayInt, b: NDArrayInt):
     Returns
     -------
     basis: array, (m - rank, n)
-        ``basis[i, :]`` is a solution of :math:`\mathbf{Ax}=\mathbf{0}`
+        ``basis[i, :]`` is a solution of $\mathbf{Ax}=\mathbf{0}$
     x_special: array, (n, )
-        Special solution :math:`\mathbf{x}_{\mathrm{special}}`
+        Special solution $\mathbf{x}_{\mathrm{special}}$
 
     """
     H, R = column_style_hermite_normal_form(A)  # H = A @ R
@@ -65,11 +66,11 @@ def solve_frobenius_congruent(
     A: NDArrayInt, b: NDArrayInt | None = None, denominator: int = 1000000
 ):
     r"""
-    For given :math:`\mathbf{A} \in \mathbb{Z}^{m \times n}` and :math:`\mathbf{b} \in \mathbb{Z}^{m}`, solve Frobenius congruent :math:`\mathbf{Ax} \equiv \mathbf{b} \, (\mathrm{mod}\, \mathbb{R}/\mathbb{Z})` for :math:`\mathbf{x} \in \mathbb{R}^{n}`.
-    Let the rank of :math:`\mathbf{A}` as :math:`r`.
+    For given $\mathbf{A} \in \mathbb{Z}^{m \times n}$ and $\mathbf{b} \in \mathbb{Z}^{m}$, solve Frobenius congruent $\mathbf{Ax} \equiv \mathbf{b} \, (\mathrm{mod}\, \mathbb{R}/\mathbb{Z})$ for $\mathbf{x} \in \mathbb{R}^{n}$.
+    Let the rank of $\mathbf{A}$ as $r$.
     General solutions are written as
 
-    .. math::
+    $$
         \{
             \mathbf{x}_{\mathrm{special}}
             + \sum_{i=0}^{r-1} a_{i} \cdot \mathrm{basis\_Z[i]}
@@ -77,6 +78,7 @@ def solve_frobenius_congruent(
             \mid
             a_{i} \in \mathbb{Z}, c_{j} \in \mathbb{R}
         \}.
+    $$
 
     If no solution exists, return None.
 
@@ -92,11 +94,11 @@ def solve_frobenius_congruent(
     Returns
     -------
     basis_Z: array, (rank, n)
-        ``basis_Z[i, :]`` is a solution of :math:`\mathbf{Ax} \equiv \mathbf{0} \, (\mathrm{mod} \, \mathbb{Z})`
+        ``basis_Z[i, :]`` is a solution of $\mathbf{Ax} \equiv \mathbf{0} \, (\mathrm{mod} \, \mathbb{Z})$
     basis_R: array, (n - rank, n)
-        ``basis_R[i, :]`` is a solution of :math:`\mathbf{Ax} \equiv \mathbf{0} \, (\mathrm{mod}\, \mathbb{R}/\mathbb{Z})`
+        ``basis_R[i, :]`` is a solution of $\mathbf{Ax} \equiv \mathbf{0} \, (\mathrm{mod}\, \mathbb{R}/\mathbb{Z})$
     x_special: array, (n, )
-        (Return if `b` is specified) Special solution :math:`\mathbf{x}_{\mathrm{special}}`
+        (Return if `b` is specified) Special solution $\mathbf{x}_{\mathrm{special}}$
     """
     D, P, Q = smith_normal_form(A)
     rank = get_triangular_rank(D)
@@ -129,15 +131,16 @@ def solve_frobenius_congruent(
 
 def solve_modular_integer_linear_system(A: NDArrayInt, b: NDArrayInt, q: int):
     r"""
-    For given :math:`\mathbf{A} \in \mathbb{Z}^{m \times n}` and :math:`\mathbf{b} \in \mathbb{Z}^{m}`, solve modular integer linear system :math:`\mathbf{Ax} \equiv \mathbf{b} \, (\mathrm{mod} \, q)` in :math:`\mathbf{x} \in \mathbb{Z}^{n}`.
+    For given $\mathbf{A} \in \mathbb{Z}^{m \times n}$ and $\mathbf{b} \in \mathbb{Z}^{m}$, solve modular integer linear system $\mathbf{Ax} \equiv \mathbf{b} \, (\mathrm{mod} \, q)$ in $\mathbf{x} \in \mathbb{Z}^{n}$.
     General solutions are written as
 
-    .. math::
+    $$
         \{
             \mathbf{x}_{\mathrm{special}} + \sum_{i=0}^{r-1} a_{i} \cdot \mathrm{basis[i]}
             \mid
             a_{i} \in \mathbb{Z}
         \}.
+    $$
 
     If no solution exists, return None.
 
@@ -153,9 +156,9 @@ def solve_modular_integer_linear_system(A: NDArrayInt, b: NDArrayInt, q: int):
     Returns
     -------
     basis: array, (r, n)
-        ``basis[i, :]`` is a solution of :math:`\mathbf{Ax} \equiv \mathbf{0} \, (\mathrm{mod} \, q)`
+        ``basis[i, :]`` is a solution of $\mathbf{Ax} \equiv \mathbf{0} \, (\mathrm{mod} \, q)$
     x_special: array, (n, )
-        Special solution :math:`\mathbf{x}_{\mathrm{special}}`
+        Special solution $\mathbf{x}_{\mathrm{special}}$
     """
     D, L, R = smith_normal_form(A)
     rank = get_triangular_rank(D)

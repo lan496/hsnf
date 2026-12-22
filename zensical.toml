@@ -1,0 +1,76 @@
+[project]
+site_name = "hsnf"
+site_description = "Computing Hermite normal form and Smith normal form with transformation matrices."
+site_author = "Kohei Shinohara"
+site_url = "https://hsnf.readthedocs.io/"
+repo_url = "https://github.com/lan496/hsnf"
+repo_name = "lan496/hsnf"
+copyright = "Copyright &copy; 2022, Kohei Shinohara"
+exclude_docs = """
+README.md
+"""
+nav = [
+  { "Introduction" = "index.md" },
+  { "Definition" = "definition.md" },
+  { "Integer linear system" = "integer_linear_system.md" },
+  { "API reference" = "api.md" },
+  { "Change log" = "changelog.md" },
+]
+extra_javascript = [
+  "javascripts/mathjax.js",
+  "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js",
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+scheme = "default"
+primary = "indigo"
+accent = "indigo"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "indigo"
+accent = "indigo"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.arithmatex.generic = true
+pymdownx.highlight = { anchor_linenums = true, line_spans = "__span", pygments_lang_class = true }
+pymdownx.inlinehilite = {}
+pymdownx.snippets = {}
+pymdownx.superfences = {}
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["."]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "numpy"
+docstring_section_style = "table"
+members_order = "source"
+heading_level = 3
+show_source = true
+allow_inspection = false
+show_root_heading = true
+show_root_full_path = true
+show_signature_annotations = true
+separate_signature = true
+show_symbol_type_heading = true
+show_symbol_type_toc = true

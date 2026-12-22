@@ -41,11 +41,8 @@ optional-dependencies.dev = [
   "ty",
 ]
 optional-dependencies.docs = [
-  "myst-parser",
-  "sphinx",
-  "sphinx-autobuild",
-  "sphinx-book-theme",
-  "sphinxcontrib-bibtex",
+  "mkdocstrings-python",
+  "zensical",
 ]
 urls.Documentation = "https://hsnf.readthedocs.io/en/latest/"
 urls.Homepage = "https://github.com/lan496/hsnf"
@@ -59,12 +56,8 @@ package-data.hsnf = [ "py.typed" ]
 
 [tool.ruff]
 line-length = 99
-exclude = [ "docs" ]
 lint.select = [ "B", "C", "E", "F", "I", "UP", "W" ]
 lint.ignore = [ "E203", "E231", "E501" ]
-
-[tool.ty]
-src.exclude = [ "docs" ]
 
 [tool.pytest]
 ini_options.testpaths = [ "tests" ]
