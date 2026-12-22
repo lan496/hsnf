@@ -15,27 +15,54 @@ def rng() -> np.random.Generator:
     return np.random.default_rng(0)
 
 
+def exact(A):
+    """
+    Return A as an array of Python integers, which never overflow
+    """
+    return np.array(A, dtype=object)
+
+
+def determinant(A) -> int:
+    """
+    Return the determinant of integer matrix A by Bareiss algorithm without rounding
+    """
+    A = [[int(x) for x in row] for row in A]
+    n = len(A)
+    if n == 0:
+        return 1
+
+    sign, prev = 1, 1
+    for k in range(n - 1):
+        p = next((i for i in range(k, n) if A[i][k] != 0), None)
+        if p is None:
+            return 0
+        if p != k:
+            A[k], A[p] = A[p], A[k]
+            sign = -sign
+        for i in range(k + 1, n):
+            for j in range(k + 1, n):
+                A[i][j] = (A[i][j] * A[k][k] - A[i][k] * A[k][j]) // prev
+        prev = A[k][k]
+    return sign * A[-1][-1]
+
+
 def is_unimodular(A) -> bool:
     """
     Return True if A is unimodular matrix
     """
-    if not np.isclose(np.abs(np.linalg.det(A)), 1):
-        return False
-
-    A_inv = np.around(np.linalg.inv(A))
-    return np.allclose(np.eye(A.shape[0]), np.dot(A, A_inv))
+    return abs(determinant(A)) == 1
 
 
 def verify_snf(M, D, L, R):
     """
     Assert (D, L, R) is SNF decomposition of M
     """
-    D_re = np.dot(L, np.dot(M, R))
-    assert np.allclose(D_re, D)
+    assert np.array_equal(exact(L) @ exact(M) @ exact(R), D)
 
     D_diag = np.diagonal(D)
     rank = np.count_nonzero(D_diag)
     assert rank == np.count_nonzero(D)
+    assert np.all(D_diag[:rank] > 0)
 
     for i in range(rank - 1):
         assert D_diag[i + 1] % D_diag[i] == 0
@@ -63,30 +90,26 @@ def test_snf_random(rng):
 
 
 def verify_row_style_hnf(M, H, L):
-    H_re = np.dot(L, M)
-
-    assert np.allclose(H_re, H)
-    assert np.allclose(H, np.triu(H))
-
-    for s in range(min(H.shape)):
-        assert H[s, s] >= 0
-        if (s + 1 < H.shape[0]) and (H[s, s] > 0):
-            assert np.max(H[(s + 1) :, s]) < H[s, s]
-
+    assert np.array_equal(exact(L) @ exact(M), H)
     assert is_unimodular(L)
+
+    # Pivots are positive and move to the right, zero rows come last, and the entries above
+    # each pivot are in [0, pivot)
+    prev = -1
+    for i, row in enumerate(H):
+        nonzero = np.flatnonzero(row)
+        if nonzero.size == 0:
+            assert np.count_nonzero(H[i:]) == 0
+            break
+        j = nonzero[0]
+        assert j > prev
+        assert H[i, j] > 0
+        assert np.all((0 <= H[:i, j]) & (H[:i, j] < H[i, j]))
+        prev = j
 
 
 def verify_column_style_hnf(M, H, R):
-    H_re = np.dot(M, R)
-
-    assert np.allclose(H_re, H)
-    assert np.allclose(H, np.tril(H))
-    for s in range(min(H.shape)):
-        assert H[s, s] >= 0
-        if (s > 0) and (H[s, s] > 0):
-            assert np.max(H[s, :s]) < H[s, s]
-
-    assert is_unimodular(R)
+    verify_row_style_hnf(M.T, H.T, R.T)
 
 
 def test_hnf_small():
@@ -123,7 +146,6 @@ def test_hnf_random(rng):
             verify_column_style_hnf(X[i], H, R)
 
 
-@pytest.mark.skip
 def test_hnf_uniqueness():
     A1 = np.array([[3, 3, 1, 4], [0, 1, 0, 0], [0, 0, 19, 16], [0, 0, 0, 3]])
     H1_row_exp = np.array([[3, 0, 1, 1], [0, 1, 0, 0], [0, 0, 19, 1], [0, 0, 0, 3]])
@@ -140,12 +162,13 @@ def test_hnf_uniqueness():
             [0, 0, 0, 0, 0, 0],
         ]
     )
+    # The 4x4 minors of A2[:, 2:] have gcd 15, so the pivots multiply to 15
     H2_row_exp = np.array(
         [
-            [0, 0, 5, 0, 0, 0],
-            [0, 0, 0, 1, 0, 0],
-            [0, 0, 0, 0, 1, 0],
-            [0, 0, 0, 0, 0, 1],
+            [0, 0, 5, 0, 0, 2],
+            [0, 0, 0, 1, 0, 1],
+            [0, 0, 0, 0, 1, 2],
+            [0, 0, 0, 0, 0, 3],
             [0, 0, 0, 0, 0, 0],
             [0, 0, 0, 0, 0, 0],
         ]
