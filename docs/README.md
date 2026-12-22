@@ -7,23 +7,9 @@ uv run --extra docs zensical serve
 
 ## Release
 
-1. Create and push git tag
-```shell
-git tag v0.3.1
-git push origin --tags
-```
+[tagpr](https://github.com/Songmu/tagpr) prepares releases.
+Each push to `main` opens or updates a release pull request for the next patch version.
+Add the `tagpr:minor` or `tagpr:major` label to it for a minor or major release.
+Merging it tags the merge commit, and `.github/workflows/deploy.yml` publishes that tag to PyPI and creates the GitHub Release.
 
-Confirm the version number
-```shell
-python -m setuptools_scm
-```
-
-## Publish in PyPI
-
-```shell
-pip install twine
-python setup.py sdist bdist_wheel
-
-# Test PyPI
-python -m twine upload --repository testpypi dist/*
-```
+To publish an existing tag again, run the deploy workflow manually with the tag as input.
