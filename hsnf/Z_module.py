@@ -4,7 +4,7 @@ import warnings
 
 import numpy as np
 
-from hsnf.utils import NDArrayInt, get_nonzero_min_abs_full, get_nonzero_min_abs_row
+from hsnf.utils import NDArrayInt
 
 
 class ZmoduleHomomorphism:
@@ -37,103 +37,12 @@ class ZmoduleHomomorphism:
     def num_column(self):
         return self._A.shape[1]
 
-    def _swap_from(self, axis1, axis2):
-        self._basis_from[[axis1, axis2]] = self._basis_from[[axis2, axis1]]
-        self._A[[axis1, axis2]] = self._A[[axis2, axis1]]
-
-    def _swap_to(self, axis1, axis2):
-        self._basis_to[:, [axis1, axis2]] = self._basis_to[:, [axis2, axis1]]
-        self._A[:, [axis1, axis2]] = self._A[:, [axis2, axis1]]
-
-    def _change_sign_from(self, axis):
-        self._basis_from[axis] *= -1
-        self._A[axis, :] *= -1
-
-    def _change_sign_to(self, axis):
-        self._basis_to[:, axis] *= -1
-        self._A[:, axis] *= -1
-
-    def _add_from(self, axis1, axis2, k):
-        """
-        add k times axis2 to axis1
-        """
-        self._basis_from[axis1] += self._basis_from[axis2] * k
-        self._A[axis1, :] += self._A[axis2, :] * k
-
-    def _add_to(self, axis1, axis2, k):
-        """
-        add k times axis2 to axis1
-        """
-        self._basis_to[:, axis1] += self._basis_to[:, axis2] * k
-        self._A[:, axis1] += self._A[:, axis2] * k
-
-    def _is_lone(self, s):
-        """
-        check if all s-th row elements column elements become zero
-        """
-        if np.nonzero(self._A[s, (s + 1) :])[0].size != 0:
-            return False
-        if np.nonzero(self._A[(s + 1) :, s])[0].size != 0:
-            return False
-        return True
-
-    def _get_nextentry(self, s):
-        """
-        return entry which is not diviable by A[s, s]
-        assume A[s, s] is not zero.
-        """
-        for i in range(s + 1, self.num_row):
-            for j in range(s + 1, self.num_column):
-                if self._A[i, j] % self._A[s, s] != 0:
-                    return i, j
-        return None
-
-    def _snf(self, s):
-        """
-        determine SNF up to the s-th row and column elements
-        """
-        if s == min(self._A.shape):
-            return self._A, self._basis_from, self._basis_to
-
-        # choose a pivot
-        row, col = get_nonzero_min_abs_full(self._A, s)
-        if col is None:
-            # if there does not remain non-zero elements, this procesure ends.
-            return self._A, self._basis_from, self._basis_to
-        self._swap_from(s, row)
-        self._swap_to(s, col)
-
-        # eliminate the s-th column entries
-        for i in range(s + 1, self.num_row):
-            if self._A[i, s] != 0:
-                k = self._A[i, s] // self._A[s, s]
-                self._add_from(i, s, -k)
-
-        # eliminate the s-th row entries
-        for j in range(s + 1, self.num_column):
-            if self._A[s, j] != 0:
-                k = self._A[s, j] // self._A[s, s]
-                self._add_to(j, s, -k)
-
-        # if there does not remain non-zero element in s-th row and column, find a next entry
-        if self._is_lone(s):
-            res = self._get_nextentry(s)
-            if res:
-                i, j = res
-                self._add_from(s, i, 1)
-                return self._snf(s)
-            elif self._A[s, s] < 0:
-                self._change_sign_from(s)
-            return self._snf(s + 1)
-        else:
-            return self._snf(s)
-
     def smith_normal_form(self):
         """
         calculate Smith normal form
 
-        see the following awesome post for a description of this algorithm:
-            http://www.dlfer.xyz/post/2016-10-27-smith-normal-form/
+        Row-style and column-style Hermite normal forms are taken alternately until the matrix
+        becomes diagonal.
 
         Returns
         -------
@@ -143,54 +52,26 @@ class ZmoduleHomomorphism:
             D = np.dot(L, np.dot(M, R))
             L, R are unimodular.
         """
-        A = self._A.copy()
-        basis_from = self._basis_from.copy()
-        basis_to = self._basis_to.copy()
+        D = self._A.astype(object)
+        L = self._basis_from.astype(object)
+        R = self._basis_to.astype(object)
 
-        D, L, R = self._snf(s=0)
+        while True:
+            D, U = _lll_hermite_normal_form(D)
+            L = np.dot(U, L)
+            D_T, V_T = _lll_hermite_normal_form(D.T)
+            D = D_T.T
+            R = np.dot(R, V_T.T)
 
-        # revert A, basis_from, and basis_to
-        self._A = A
-        self._basis_from = basis_from
-        self._basis_to = basis_to
+            if np.count_nonzero(D) != np.count_nonzero(np.diagonal(D)):
+                continue
 
-        return D, L, R
-
-    def _hnf_row(self, si, sj):
-        """
-        determine row-style HNF up to the si-th row and the sj-th column elements
-        """
-        if (si == self.num_row) or (sj == self.num_column):
-            return self._A, self._basis_from
-
-        # choose a pivot
-        row, _ = get_nonzero_min_abs_row(self._A, si, sj)
-
-        if row is None:
-            # if there does not remain non-zero elements, go to a next column
-            return self._hnf_row(si, sj + 1)
-        self._swap_from(si, row)
-
-        # eliminate the s-th column entries
-        for i in range(si + 1, self.num_row):
-            if self._A[i, sj] != 0:
-                k = self._A[i, sj] // self._A[si, sj]
-                self._add_from(i, si, -k)
-
-        # if there does not remain non-zero element in s-th row, find a next entry
-        if np.count_nonzero(self._A[(si + 1) :, sj]) == 0:
-            if self._A[si, sj] < 0:
-                self._change_sign_from(si)
-
-            if self._A[si, sj] != 0:
-                for i in range(si):
-                    k = self._A[i, sj] // self._A[si, sj]
-                    if k != 0:
-                        self._add_from(i, si, -k)
-
-            return self._hnf_row(si + 1, sj + 1)
-        else:
-            return self._hnf_row(si, sj)
+            i = _find_indivisible(np.diagonal(D))
+            if i is None:
+                return _to_fixed_width(D), _to_fixed_width(L), _to_fixed_width(R)
+            # The next row-style HNF replaces D[i, i] with gcd(D[i, i], D[i + 1, i + 1])
+            D[:, i] += D[:, i + 1]
+            R[:, i] += R[:, i + 1]
 
     def hermite_normal_form(self):
         """
@@ -203,18 +84,9 @@ class ZmoduleHomomorphism:
         L: array, (m, m)
             unimodular matrix s.t. H = np.dot(L, M)
         """
-        A = self._A.copy()
-        basis_from = self._basis_from.copy()
-        basis_to = self._basis_to.copy()
-
-        H, L = self._hnf_row(si=0, sj=0)
-
-        # revert A, basis_from, and basis_to
-        self._A = A
-        self._basis_from = basis_from
-        self._basis_to = basis_to
-
-        return H, L
+        H, U = _lll_hermite_normal_form(self._A.astype(object))
+        L = np.dot(U, self._basis_from.astype(object))
+        return _to_fixed_width(H), _to_fixed_width(L)
 
     @classmethod
     def _standard_basis(cls, n):
@@ -259,6 +131,11 @@ def smith_normal_form(M: NDArrayInt) -> tuple[NDArrayInt, NDArrayInt, NDArrayInt
         Unimodular matrix
     R: array, (n, n)
         Unimodular matrix
+
+    Raises
+    ------
+    OverflowError
+        If an element of the returned matrices does not fit in the integer type of NumPy
     """
     zmh = ZmoduleHomomorphism.with_standard_basis(M)
     return zmh.smith_normal_form()
@@ -280,6 +157,11 @@ def row_style_hermite_normal_form(M: NDArrayInt) -> tuple[NDArrayInt, NDArrayInt
         Hermite normal form of M, upper-triangular integer matrix
     L: array, (m, m)
         Unimodular matrix
+
+    Raises
+    ------
+    OverflowError
+        If an element of the returned matrices does not fit in the integer type of NumPy
     """
     zmh = ZmoduleHomomorphism.with_standard_basis(M)
     return zmh.hermite_normal_form()
@@ -301,9 +183,148 @@ def column_style_hermite_normal_form(M: NDArrayInt) -> tuple[NDArrayInt, NDArray
         Hermite normal form of M, lower-triangular integer matrix
     R: array, (n, n)
         Unimodular matrix
+
+    Raises
+    ------
+    OverflowError
+        If an element of the returned matrices does not fit in the integer type of NumPy
     """
     zmh = ZmoduleHomomorphism.with_standard_basis(M.T)
     H_T, R_T = zmh.hermite_normal_form()
     H = H_T.T
     R = R_T.T
     return H, R
+
+
+def _lll_hermite_normal_form(A):
+    """
+    calculate row-style Hermite normal form while keeping the transformation matrix small
+
+    This is the LLL-based algorithm (Algorithm 4) of G. Havas, B. S. Majewski, and
+    K. R. Matthews, Experimental Mathematics 7, 125-136 (1998). Rows are kept in the reversed
+    order of the Hermite normal form (zero rows come first), and are swapped by the Lovasz
+    condition for the transformation matrix when both of them are zero.
+
+    Parameters
+    ----------
+    A: array of Python integers, (m, n)
+
+    Returns
+    -------
+    H: array of Python integers, (m, n)
+    U: array of Python integers, (m, m)
+        unimodular matrix s.t. H = np.dot(U, A)
+    """
+    m, n = A.shape
+    state = _LLLHermiteNormalForm(A)
+
+    for i in range(m):
+        state.make_pivot_positive(i)
+
+    k = 1
+    while k < m:
+        state.reduce(k, k - 1)
+        state.make_pivot_positive(k)
+        if state.should_swap(k):
+            state.swap(k)
+            k = max(k - 1, 1)
+        else:
+            for i in reversed(range(k - 1)):
+                state.reduce(k, i)
+            k += 1
+
+    return (
+        np.array(state.H[::-1], dtype=object).reshape(m, n),
+        np.array(state.U[::-1], dtype=object).reshape(m, m),
+    )
+
+
+class _LLLHermiteNormalForm:
+    """
+    rows of H and U = transformation matrix, in Python integers, for _lll_hermite_normal_form
+
+    Gram-Schmidt orthogonalization of U is kept in integers. Let u*_i be the i-th orthogonalized
+    row of U:
+        d[i + 1] = |u*_0|^2 ... |u*_i|^2
+        lam[i][j] = d[j + 1] * <u_i, u*_j> / |u*_j|^2  (j < i)
+    """
+
+    def __init__(self, A):
+        self.m, self.n = A.shape
+        self.H = A.tolist()
+        self.U = [[int(i == j) for j in range(self.m)] for i in range(self.m)]
+        self.d = [1] * (self.m + 1)
+        self.lam = [[0] * self.m for _ in range(self.m)]
+
+    def pivot(self, i):
+        return next((j for j, x in enumerate(self.H[i]) if x != 0), self.n)
+
+    def make_pivot_positive(self, i):
+        j = self.pivot(i)
+        if j == self.n or self.H[i][j] > 0:
+            return
+        self.H[i] = [-x for x in self.H[i]]
+        self.U[i] = [-x for x in self.U[i]]
+        self.lam[i] = [-x for x in self.lam[i]]
+        for r in range(i + 1, self.m):
+            self.lam[r][i] *= -1
+
+    def reduce(self, k, i):
+        """subtract a multiple of the i-th row from the k-th row (i < k)"""
+        H, U, d, lam = self.H, self.U, self.d, self.lam
+        j = self.pivot(i)
+        if j < self.n:
+            q = H[k][j] // H[i][j]
+        else:
+            q = (2 * lam[k][i] + d[i + 1]) // (2 * d[i + 1])  # nearest integer
+        if q == 0:
+            return
+        H[k] = [x - q * y for x, y in zip(H[k], H[i], strict=True)]
+        U[k] = [x - q * y for x, y in zip(U[k], U[i], strict=True)]
+        lam[k][i] -= q * d[i + 1]
+        for r in range(i):
+            lam[k][r] -= q * lam[i][r]
+
+    def should_swap(self, k):
+        d, lam = self.d, self.lam
+        j1, j2 = self.pivot(k - 1), self.pivot(k)
+        if j1 == self.n and j2 == self.n:
+            # Lovasz condition with delta = 3/4
+            return 4 * (d[k - 1] * d[k + 1] + lam[k][k - 1] ** 2) < 3 * d[k] ** 2
+        return j1 <= j2
+
+    def swap(self, k):
+        """swap the (k-1)-th and k-th rows"""
+        H, U, d, lam = self.H, self.U, self.d, self.lam
+        H[k - 1], H[k] = H[k], H[k - 1]
+        U[k - 1], U[k] = U[k], U[k - 1]
+        lam[k - 1][: k - 1], lam[k][: k - 1] = lam[k][: k - 1], lam[k - 1][: k - 1]
+        mu = lam[k][k - 1]
+        for r in range(k + 1, self.m):
+            x, y = lam[r][k - 1], lam[r][k]
+            lam[r][k - 1] = (x * mu + y * d[k - 1]) // d[k]
+            lam[r][k] = (x * d[k + 1] - y * mu) // d[k]
+        d[k] = (d[k - 1] * d[k + 1] + mu**2) // d[k]
+
+
+def _find_indivisible(diagonal):
+    """
+    return the smallest i s.t. diagonal[i] does not divide diagonal[i + 1]
+    assume zeros come last.
+    """
+    for i in range(len(diagonal) - 1):
+        if diagonal[i] != 0 and diagonal[i + 1] % diagonal[i] != 0:
+            return i
+    return None
+
+
+def _to_fixed_width(A) -> NDArrayInt:
+    """
+    convert Python integers to the integer type of NumPy without wrapping around
+    """
+    try:
+        return A.astype(int)
+    except OverflowError:
+        raise OverflowError(
+            f"The normal form or its transformation matrix does not fit in {np.dtype(int)}."
+        ) from None

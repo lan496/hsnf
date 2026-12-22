@@ -89,6 +89,23 @@ def test_snf_random(rng):
             verify_snf(X[i], D, L, R)
 
 
+@pytest.mark.parametrize("shape", [(8, 8), (7, 11), (11, 7)])
+def test_snf_random_large_entries(rng, shape):
+    # Elementary operations made the transformation matrices of 8x8 matrices overflow int64
+    # without any error
+    for _ in range(100):
+        M = rng.integers(-9, 9, size=shape, endpoint=True)
+        D, L, R = smith_normal_form(M)
+        verify_snf(M, D, L, R)
+
+
+def test_snf_overflow():
+    # D = diag(1, 3^20 * 2^40) does not fit in int64
+    M = np.array([[3**20, 0], [0, 2**40]])
+    with pytest.raises(OverflowError):
+        smith_normal_form(M)
+
+
 def verify_row_style_hnf(M, H, L):
     assert np.array_equal(exact(L) @ exact(M), H)
     assert is_unimodular(L)
@@ -144,6 +161,17 @@ def test_hnf_random(rng):
 
             H, R = column_style_hermite_normal_form(X[i])
             verify_column_style_hnf(X[i], H, R)
+
+
+@pytest.mark.parametrize("shape", [(10, 10), (12, 12), (7, 11), (11, 7)])
+def test_hnf_random_large_entries(rng, shape):
+    for _ in range(100):
+        M = rng.integers(-9, 9, size=shape, endpoint=True)
+        H, L = row_style_hermite_normal_form(M)
+        verify_row_style_hnf(M, H, L)
+
+        H, R = column_style_hermite_normal_form(M)
+        verify_column_style_hnf(M, H, R)
 
 
 def test_hnf_uniqueness():

@@ -35,7 +35,7 @@ isort --profile black hsnf/ tests/
 
 The library has four modules under `hsnf/`:
 
-- **Z_module.py** -- Core algorithms. `ZmoduleHomomorphism` class implements SNF and row-style HNF via elementary row/column operations on Z-module homomorphisms. Public API functions (`smith_normal_form`, `row_style_hermite_normal_form`, `column_style_hermite_normal_form`) are thin wrappers that construct a `ZmoduleHomomorphism` with standard basis and call the corresponding method.
+- **Z_module.py** -- Core algorithms. `_lll_hermite_normal_form` computes row-style HNF with the LLL-based algorithm of Havas, Majewski, and Matthews (1998), which keeps the transformation matrix small. `ZmoduleHomomorphism.smith_normal_form` applies it to rows and columns alternately. Both run on Python integers (`dtype=object`) and convert to NumPy integers only at the end, raising `OverflowError` if a result does not fit. Public API functions (`smith_normal_form`, `row_style_hermite_normal_form`, `column_style_hermite_normal_form`) are thin wrappers that construct a `ZmoduleHomomorphism` with standard basis and call the corresponding method.
 - **utils.py** -- Low-level helpers: pivot selection (`get_nonzero_min_abs*`), extended GCD, Sieve of Eratosthenes for prime factorization, Chinese Remainder Theorem, and the `NDArrayInt` type alias.
 - **integer_system.py** -- Solvers built on top of SNF/HNF: `solve_integer_linear_system` (Ax=b over Z), `solve_frobenius_congruent` (Ax=b mod R/Z), and `solve_modular_integer_linear_system` (Ax=b mod q). The modular solver uses prime-power decomposition + CRT.
 - **lattice.py** -- Lattice operations: equivalence checking, union, intersection, and dual lattice computation. Uses the identity dual(L1 intersect L2) = union(dual(L1), dual(L2)).
