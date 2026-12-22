@@ -2,7 +2,7 @@
 
 Local build
 ```shell
-uv run --extra docs zensical serve
+mise run docs
 ```
 
 ## Release
