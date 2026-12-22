@@ -1,0 +1,23 @@
+[tasks.default]
+description = "List available tasks"
+run = "mise tasks"
+
+[tasks.install]
+description = "Install all dependencies"
+run = "uv sync --all-extras"
+
+[tasks.test]
+description = "Run the test suite"
+run = "uv run --extra dev pytest -v"
+
+[tasks.lint]
+description = "Run pre-commit hooks on all files (ruff, ty, and the other checks)"
+run = "uv run --extra dev pre-commit run --all-files"
+
+[tasks.docs]
+description = "Serve documentation with live reload"
+run = "uv run --extra docs zensical serve"
+
+[tasks.docs-build]
+description = "Build documentation with strict validation"
+run = "uv run --extra docs zensical build --clean --strict"

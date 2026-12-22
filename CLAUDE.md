@@ -8,27 +8,21 @@ hsnf is a Python library for computing Hermite normal form (HNF) and Smith norma
 
 ## Development Commands
 
+Tasks are defined in `mise.toml`; `mise tasks` lists them.
+
 ```bash
-# Install in development mode
-pip install -e .[dev,docs]
+mise run install      # uv sync --all-extras
+mise run test         # pytest
+mise run lint         # pre-commit on all files: ruff, ty, uv-lock, pyproject-fmt, ...
+mise run docs         # serve the zensical docs with live reload
+mise run docs-build   # strict docs build, as on Read the Docs
 
-# Run all tests with coverage
-python -m pytest -v --cov=hsnf --cov-config=setup.cfg --cov-report=xml tests/
+# Run a single test file or function
+uv run pytest tests/test_normal_form.py -v
+uv run pytest tests/test_normal_form.py::test_snf_small -v
 
-# Run a single test file
-python -m pytest tests/test_normal_form.py -v
-
-# Run a single test function
-python -m pytest tests/test_normal_form.py::test_smith_normal_form -v
-
-# Linting/formatting (via pre-commit)
-pre-commit run --all-files
-
-# Individual tools
-black --line-length 99 hsnf/ tests/
-flake8 hsnf/ tests/
-ty check
-isort --profile black hsnf/ tests/
+# Type check only
+uv run ty check
 ```
 
 ## Architecture
